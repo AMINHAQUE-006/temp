@@ -5,6 +5,8 @@ const eslintConfig = [
   {
     ignores: [
       "node_modules/**",
+      ".tools/**",
+      ".tool-cache/**",
       ".next/**",
       "out/**",
       "build/**",

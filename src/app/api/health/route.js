@@ -1,12 +1,6 @@
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json(
-    {
-      message: "Attend QR is healthy.",
-    },
-    {
-      status: 200,
-    },
-  );
+export function GET() {
+  return Response.json({
+    success: true,
+    data: { application: "Teamly", status: "ok" },
+  });
 }

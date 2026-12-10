@@ -1,0 +1,7 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Admin SDK bypasses rules; REST handlers enforce live membership and ownership.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

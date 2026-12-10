@@ -48,3 +48,15 @@ serviceAccount.json
 backup
 .log
 route-test.js
+!.env.example
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+*.key
+.firebase/
+*-debug.log
+playwright-report/
+test-results/
+
+.tools/
+.tool-cache/

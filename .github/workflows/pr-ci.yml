@@ -1,57 +1,42 @@
-name: PR CI Checks
-
-permissions:
-  contents: read
-
+name: Teamly checks
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
-  build-and-test:
-    name: Build and Health Check
+  checks:
     runs-on: ubuntu-latest
-    env:
-      PORT: 3000
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node (LTS) with npm cache
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: "lts/*"
-          check-latest: true
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci --prefer-offline # --omit=dev
-
-      - name: Write env file
-        run: |
-          cat <<EOF > .env
-          ${{ secrets.BUILD_ENV }}
-          EOF
-
-      - name: Build
-        run: npm run build
-
-      - name: Start
-        run: npm run start &
-
-      - name: Wait
-        run: sleep 5
-
-      - name: Health check
-        run: |
-          STATUS=$(curl -o /dev/null -s -w "%{http_code}" http://localhost:$PORT/api/health)
-          echo "Status code: $STATUS"
-
-          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 400 ]; then
-            echo "Health check failed."
-            exit 1
-          fi
-
-          echo "Health check passed."
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run security:scan
+      - run: npm audit --audit-level=high
+      - run: npm run build
+  emulator-verification:
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_TEST_URI }}
+      MONGODB_DB_NAME: teamly_test
+      MONGODB_BUCKET_NAME: teamly_test_files
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run test:integration

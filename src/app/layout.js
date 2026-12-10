@@ -1,31 +1,25 @@
 import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sooner } from "@/components/ui/sonner";
-import { METADATA_BASE_URL } from "@/utils/constants";
+import { Toaster as Sonner } from "@/components/ui/sonner";
 import { AuthProvider } from "@/contexts/authContext";
 import { ReactQueryClientProvider } from "@/contexts/ReactQueryClientProvider";
 import "@/styles/globals.css";
-
 export const metadata = {
-  title: {
-    metadataBase: new URL(METADATA_BASE_URL),
-    default: "Attend QR",
-    template: `%s | Attend QR`,
-  },
-  description: "Just Scan & Attend",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  ),
+  title: { default: "Teamly", template: "%s | Teamly" },
+  description:
+    "Plan together. Work better. Employee leave and department availability.",
 };
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={`antialiased`}>
+      <body className="antialiased">
         <ReactQueryClientProvider>
           <AuthProvider>{children}</AuthProvider>
         </ReactQueryClientProvider>
         <Toaster />
-        <Sooner
-          // position="bottom-right"
-          richColors
-          closeButton
-        />
+        <Sonner richColors closeButton />
       </body>
     </html>
   );

@@ -1,53 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Teamly
 
-## Getting Started
+**Plan together. Work better.**
 
-First, run the development server:
+Teamly manages employee leave, department availability and staffing warnings.
+It uses JavaScript, Next.js App Router, React, Tailwind/Radix UI and TanStack Query.
 
-```bash
+- Firebase Authentication: identity, login, logout and password reset.
+- Cloud Firestore: employees, departments, leave, balances and file references.
+- MongoDB GridFS: private file bytes, using the official MongoDB Node.js driver.
+- One application and standard Next.js REST APIs; no separate backend.
+
+## Run locally
+
+Install Node.js 22 LTS or newer and npm, then:
+
+```sh
+npm ci
+cp .env.example .env.local
+# Configure Firebase Auth/Admin and your existing MongoDB connection.
+npm run setup:admin
+# Optional, independent of MongoDB:
+npm run seed:demo
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+An existing ignored .env is also supported; .env.local takes precedence. Keep
+credentials in ignored environment files and server-side deployment settings.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+```ini
+MONGODB_URI=
+MONGODB_DB_NAME=teamly
+MONGODB_BUCKET_NAME=teamly_files
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+MongoDB is used exclusively for files. Firebase admin setup, seeding, login and
+Firestore features do not initialize or require a MongoDB connection.
 
-## Learn More
+## Verify
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+npm run storage:check
+npm test
+npm run typecheck
+npm run lint
+npm run security:scan
+npm run build
+npm start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+For Firebase emulator/API regression checks: install Java 21 and run
+npm run test:integration. Only Auth and Firestore emulators are needed. If
+MONGODB_URI is configured, file checks use that MongoDB and delete only their
+generated test files. They never use live Firebase data. Without MongoDB, those
+file checks are explicitly skipped.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## Error Code Mapping - IoT
-
-| Code  | Message      | Meaning                            |
-| ----- | ------------ | ---------------------------------- |
-| `E02` | `NoTenantID` | Tenant ID not available            |
-| `E03` | `NoTenant`   | Tenant not found                   |
-| `E04` | `BadAuth`    | Invalid or expired IoT token       |
-| `E05` | `BadInput`   | Missing employeeId or shiftCode    |
-| `E06` | `NoShift`    | Shift not found                    |
-| `E07` | `NoUser`     | Employee not found                 |
-| `E08` | `DoneToday`  | Entry & exit already marked        |
-| `E09` | `TooSoon`    | Exit attempted within 5 minutes of entry |
-| `E10` | `TooLate`    | Trying entry after shift end       |
-| `E99` | `ServerErr`  | Unexpected server-side error       |
-| `S01` | `Entry OK`   | Entry marked successfully          |
-| `S02` | `Exit OK`    | Exit marked successfully           |
+See [setup](docs/SETUP.md), [file storage](docs/STORAGE.md),
+[REST API](docs/API.md), [architecture](docs/ARCHITECTURE.md),
+[credentials](docs/CREDENTIALS.md), and [migration report](docs/IMPLEMENTATION_REPORT.md).

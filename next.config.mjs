@@ -1,21 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  async rewrites() {
-    const tenants = process.env.NEXT_PUBLIC_TENANTS?.split(",");
-    const baseDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN;
-
-    // Return rewrite rules for each tenant subdomain
-    return tenants?.map((tenant) => ({
-      source: "/:path*", // Match all paths
-      has: [
-        {
-          type: "host",
-          value: `${tenant}.${baseDomain}`, // Match specific tenant subdomain, e.g., indiminds.localhost
-        },
-      ],
-      destination: `/${tenant}/:path*`, // Rewrite to tenant-specific path, e.g., /indiminds/:path*
-    }));
+  async headers() {
+    return [{ source: "/:path*", headers: [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ] }];
   },
 };
-
 export default nextConfig;

@@ -1,218 +1,71 @@
 {
-  "tenantId": "indiminds",
-  "users": [
+  "departments": [
     {
-      "employeeId": "DEMO-900",
-      "firstName": "Avery",
-      "middleName": null,
-      "lastName": "Admin",
-      "gender": "Other",
-      "email": "avery.admin@example.com",
-      "phoneNumber": "+15550001001",
-      "designation": "System Administrator",
-      "joiningDate": "2022-04-01T00:00:00.000Z",
-      "department": "Operations",
-      "dateOfBirth": "1988-04-12T00:00:00.000Z",
-      "accessLevel": 4,
-      "reportsTo": null
+      "id": "demo-engineering",
+      "name": "Engineering",
+      "minimumStaffing": 2
     },
     {
-      "employeeId": "DEMO-901",
-      "firstName": "Jordan",
-      "middleName": null,
-      "lastName": "Lee",
-      "gender": "Other",
-      "email": "jordan.lee@example.com",
-      "phoneNumber": "+15550001002",
-      "designation": "HR Specialist",
-      "joiningDate": "2023-02-13T00:00:00.000Z",
-      "department": "People Operations",
-      "dateOfBirth": "1991-08-23T00:00:00.000Z",
-      "accessLevel": 3,
-      "reportsTo": "DEMO-900"
+      "id": "demo-hr",
+      "name": "Human Resources",
+      "minimumStaffing": 1
     },
     {
-      "employeeId": "DEMO-100",
-      "firstName": "Morgan",
-      "middleName": null,
-      "lastName": "Shah",
-      "gender": "Female",
-      "email": "morgan.shah@example.com",
-      "phoneNumber": "+15550001003",
-      "designation": "Engineering Manager",
-      "joiningDate": "2022-09-05T00:00:00.000Z",
-      "department": "Engineering",
-      "dateOfBirth": "1987-11-02T00:00:00.000Z",
-      "accessLevel": 2,
-      "reportsTo": "DEMO-901"
+      "id": "demo-operations",
+      "name": "Operations",
+      "minimumStaffing": 1
     },
     {
-      "employeeId": "DEMO-001",
-      "firstName": "Maya",
-      "middleName": null,
-      "lastName": "Patel",
-      "gender": "Female",
-      "email": "maya.patel@example.com",
-      "phoneNumber": "+15550001004",
-      "designation": "Frontend Developer",
-      "joiningDate": "2024-01-15T00:00:00.000Z",
-      "department": "Engineering",
-      "dateOfBirth": "1997-05-14T00:00:00.000Z",
-      "accessLevel": 1,
-      "reportsTo": "DEMO-100"
+      "id": "demo-finance",
+      "name": "Finance",
+      "minimumStaffing": 1
     },
     {
-      "employeeId": "DEMO-002",
-      "firstName": "Arjun",
-      "middleName": null,
-      "lastName": "Rao",
-      "gender": "Male",
-      "email": "arjun.rao@example.com",
-      "phoneNumber": "+15550001005",
-      "designation": "QA Engineer",
-      "joiningDate": "2024-06-03T00:00:00.000Z",
-      "department": "Quality Assurance",
-      "dateOfBirth": "1995-02-27T00:00:00.000Z",
-      "accessLevel": 1,
-      "reportsTo": "DEMO-100"
+      "id": "demo-sales",
+      "name": "Sales",
+      "minimumStaffing": 1
     },
     {
-      "employeeId": "DEMO-003",
-      "firstName": "Zara",
-      "middleName": null,
-      "lastName": "Khan",
-      "gender": "Female",
-      "email": "zara.khan@example.com",
-      "phoneNumber": "+15550001006",
-      "designation": "Product Designer",
-      "joiningDate": "2025-03-10T00:00:00.000Z",
-      "department": "Product",
-      "dateOfBirth": "1998-09-09T00:00:00.000Z",
-      "accessLevel": 1,
-      "reportsTo": "DEMO-100"
+      "id": "demo-support",
+      "name": "Customer Support",
+      "minimumStaffing": 1
     }
   ],
-  "leaveTypes": [
+  "employees": [
     {
-      "name": "Sick Leave",
-      "code": "sl",
-      "yearlyQuota": 12,
-      "isCarryForward": false,
-      "isProRata": false
+      "id": "demo-riley",
+      "name": "Riley Example",
+      "departmentId": "demo-engineering"
     },
     {
-      "name": "Privilege Leave",
-      "code": "pl",
-      "yearlyQuota": 18,
-      "isCarryForward": true,
-      "isProRata": true
+      "id": "demo-morgan",
+      "name": "Morgan Example",
+      "departmentId": "demo-engineering"
     },
     {
-      "name": "Leave Without Pay",
-      "code": "lwp",
-      "yearlyQuota": 30,
-      "isCarryForward": false,
-      "isProRata": false
-    }
-  ],
-  "leaveBalances": [
-    {
-      "employeeId": "DEMO-900",
-      "leaves": [
-        { "leaveTypeCode": "sl", "allocated": 12, "balance": 12 },
-        { "leaveTypeCode": "pl", "allocated": 18, "balance": 18 },
-        { "leaveTypeCode": "lwp", "allocated": 30, "balance": 30 }
-      ]
+      "id": "demo-jules",
+      "name": "Jules Example",
+      "departmentId": "demo-hr"
     },
     {
-      "employeeId": "DEMO-901",
-      "leaves": [
-        { "leaveTypeCode": "sl", "allocated": 12, "balance": 12 },
-        { "leaveTypeCode": "pl", "allocated": 18, "balance": 18 },
-        { "leaveTypeCode": "lwp", "allocated": 30, "balance": 30 }
-      ]
+      "id": "demo-sam",
+      "name": "Sam Example",
+      "departmentId": "demo-operations"
     },
     {
-      "employeeId": "DEMO-100",
-      "leaves": [
-        { "leaveTypeCode": "sl", "allocated": 12, "balance": 12 },
-        { "leaveTypeCode": "pl", "allocated": 18, "balance": 18 },
-        { "leaveTypeCode": "lwp", "allocated": 30, "balance": 30 }
-      ]
+      "id": "demo-casey",
+      "name": "Casey Example",
+      "departmentId": "demo-finance"
     },
     {
-      "employeeId": "DEMO-001",
-      "leaves": [
-        { "leaveTypeCode": "sl", "allocated": 12, "balance": 12 },
-        { "leaveTypeCode": "pl", "allocated": 18, "balance": 14 },
-        { "leaveTypeCode": "lwp", "allocated": 30, "balance": 30 }
-      ]
+      "id": "demo-alex",
+      "name": "Alex Example",
+      "departmentId": "demo-sales"
     },
     {
-      "employeeId": "DEMO-002",
-      "leaves": [
-        { "leaveTypeCode": "sl", "allocated": 12, "balance": 11 },
-        { "leaveTypeCode": "pl", "allocated": 18, "balance": 18 },
-        { "leaveTypeCode": "lwp", "allocated": 30, "balance": 30 }
-      ]
-    },
-    {
-      "employeeId": "DEMO-003",
-      "leaves": [
-        { "leaveTypeCode": "sl", "allocated": 12, "balance": 12 },
-        { "leaveTypeCode": "pl", "allocated": 18, "balance": 18 },
-        { "leaveTypeCode": "lwp", "allocated": 30, "balance": 30 }
-      ]
-    }
-  ],
-  "leaveRequests": [
-    {
-      "key": "maya-approved-pl",
-      "employeeId": "DEMO-001",
-      "leaveTypeCode": "pl",
-      "daysFromNow": -20,
-      "durationDays": 2,
-      "type": "PAID",
-      "status": "APPROVED",
-      "approvedBy": "DEMO-100",
-      "approvedDaysFromNow": -25,
-      "reason": "Personal travel planned in advance.",
-      "remarks": "Approved. Please hand over open tasks before leave."
-    },
-    {
-      "key": "maya-pending-pl",
-      "employeeId": "DEMO-001",
-      "leaveTypeCode": "pl",
-      "daysFromNow": 7,
-      "durationDays": 2,
-      "type": "PAID",
-      "status": "PENDING",
-      "reason": "Family commitment."
-    },
-    {
-      "key": "arjun-approved-sl",
-      "employeeId": "DEMO-002",
-      "leaveTypeCode": "sl",
-      "daysFromNow": -5,
-      "durationDays": 1,
-      "type": "PAID",
-      "status": "APPROVED",
-      "approvedBy": "DEMO-100",
-      "approvedDaysFromNow": -4,
-      "reason": "Medical appointment."
-    },
-    {
-      "key": "arjun-rejected-pl",
-      "employeeId": "DEMO-002",
-      "leaveTypeCode": "pl",
-      "daysFromNow": -45,
-      "durationDays": 2,
-      "type": "PAID",
-      "status": "REJECTED",
-      "rejectedBy": "DEMO-100",
-      "rejectedDaysFromNow": -42,
-      "reason": "Personal leave request.",
-      "remarks": "Please choose dates outside the release window."
+      "id": "demo-jamie",
+      "name": "Jamie Example",
+      "departmentId": "demo-support"
     }
   ]
 }

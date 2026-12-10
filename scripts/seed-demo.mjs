@@ -1,244 +1,118 @@
 import { readFile } from "node:fs/promises";
-import mongoose from "mongoose";
-
-const fixtureUrl = new URL("../seed-data/demo.json", import.meta.url);
-const fixture = JSON.parse(await readFile(fixtureUrl, "utf8"));
-const seedMarker = "attend-qr-demo-v1";
-const shouldApply = process.argv.includes("--apply");
-
-if (!shouldApply) {
-  console.log("Dry run only. No database was changed.");
-  console.log(
-    `Fixture contains ${fixture.users.length} users, ${fixture.leaveTypes.length} leave types, ${fixture.leaveBalances.length} balances, and ${fixture.leaveRequests.length} leave requests.`,
+import { context, run } from "./environment.mjs";
+import { todayIn } from "../src/lib/domain.mjs";
+await run(async () => {
+  const { db, org } = context(),
+    organization = await org.get();
+  if (
+    organization.data()?.product !== "Teamly" ||
+    !organization.data().primaryAdminUid
+  )
+    throw new Error("Run setup:admin first.");
+  const fixture = JSON.parse(
+    await readFile(new URL("../seed-data/demo.json", import.meta.url), "utf8"),
   );
-  console.log("Use --apply with MONGODB_URI_DEMO set to seed a demo database.");
-  process.exit(0);
-}
-
-const mongoUri = process.env.MONGODB_URI_DEMO;
-if (!mongoUri) {
-  throw new Error("Set MONGODB_URI_DEMO to a dedicated demo database URI.");
-}
-
-const tenantId = process.env.DEMO_TENANT_ID || fixture.tenantId;
-if (!/^[a-z0-9_-]+$/i.test(tenantId)) {
-  throw new Error("DEMO_TENANT_ID may contain only letters, numbers, _ and -.");
-}
-
-const now = new Date();
-const currentYear = now.getFullYear();
-
-function dateAtOffset(daysFromNow) {
-  const date = new Date(now);
-  date.setDate(date.getDate() + daysFromNow);
-  date.setHours(0, 0, 0, 0);
-
-  // Keep future demo leave dates in the current calendar year so the balance
-  // records appear in the app's default year filter, including near year end.
-  if (daysFromNow > 0 && date.getFullYear() > currentYear) {
-    date.setTime(now.getTime());
-    date.setHours(0, 0, 0, 0);
+  const today = todayIn(organization.data().timeZone),
+    year = Number(today.slice(0, 4));
+  const future = new Date(`${today}T00:00:00Z`);
+  future.setUTCDate(future.getUTCDate() + 7);
+  const upcoming =
+    future.getUTCFullYear() === year
+      ? future.toISOString().slice(0, 10)
+      : today;
+  const approvedDate =
+    upcoming === today
+      ? new Date(Date.parse(today + "T00:00:00Z") - 86400000)
+          .toISOString()
+          .slice(0, 10)
+      : today;
+  const stamp = new Date().toISOString();
+  const records = fixture.departments.map((d) => [
+    "departments",
+    d.id,
+    { ...d, active: true, revision: 0 },
+  ]);
+  for (const e of fixture.employees) {
+    records.push([
+      "employees",
+      e.id,
+      {
+        ...e,
+        uid: e.id,
+        email: `${e.id}@example.invalid`,
+        designation: "Demo employee",
+        role: "employee",
+        active: true,
+        demo: true,
+        revision: 0,
+      },
+    ]);
+    const reserved = e.id === "demo-riley" ? 2 : e.id === "demo-morgan" ? 1 : 0;
+    records.push([
+      "leaveBalances",
+      `${e.id}_${year}`,
+      {
+        employeeId: e.id,
+        year,
+        leaves: [
+          { leaveTypeCode: "PL", allocated: 18, balance: 18 - reserved },
+          { leaveTypeCode: "SL", allocated: 12, balance: 12 },
+        ],
+      },
+    ]);
   }
-
-  return date;
-}
-
-function toDate(value) {
-  return value ? new Date(value) : null;
-}
-
-function buildUser(user, timestamp) {
-  return {
-    ...user,
-    _id: `${tenantId}-${user.employeeId}`,
-    joiningDate: toDate(user.joiningDate),
-    dateOfBirth: toDate(user.dateOfBirth),
-    createdAt: timestamp,
-    updatedAt: timestamp,
-    _seed: seedMarker,
-  };
-}
-
-function buildLeaveRequest(request, timestamp) {
-  const start = dateAtOffset(request.daysFromNow);
-  const end = new Date(start);
-  end.setDate(end.getDate() + request.durationDays - 1);
-  const resolvedAt = request.approvedDaysFromNow ?? request.rejectedDaysFromNow;
-  const createdAt = dateAtOffset(request.createdDaysFromNow ?? -1);
-
-  const doc = {
-    _id: new mongoose.Types.ObjectId(request.objectId),
-    employeeId: request.employeeId,
-    leaveTypeCode: request.leaveTypeCode,
-    reason: request.reason || "",
-    leaveStartDate: start,
-    leaveEndDate: end,
-    type: request.type,
-    status: request.status,
-    author: request.employeeId,
-    approvedBy: request.approvedBy || null,
-    approvedOn: request.approvedDaysFromNow == null
-      ? null
-      : dateAtOffset(request.approvedDaysFromNow),
-    rejectedBy: request.rejectedBy || null,
-    rejectedOn: request.rejectedDaysFromNow == null
-      ? null
-      : dateAtOffset(request.rejectedDaysFromNow),
-    remarks: request.remarks || null,
-    createdAt,
-    updatedAt: resolvedAt == null ? createdAt : dateAtOffset(resolvedAt),
-    _seed: seedMarker,
-  };
-
-  return doc;
-}
-
-const timestamp = new Date();
-const users = fixture.users.map((user) => buildUser(user, timestamp));
-const leaveBalances = fixture.leaveBalances.map((balance) => ({
-  ...balance,
-  year: currentYear,
-  createdAt: timestamp,
-  updatedAt: timestamp,
-  _seed: seedMarker,
-}));
-const leaveRequests = fixture.leaveRequests.map((request, index) =>
-  buildLeaveRequest(
-    { ...request, objectId: `66a00000000000000000000${index + 1}` },
-    timestamp,
-  ),
-);
-
-async function ensureNoUserCollisions(collection) {
-  for (const user of users) {
-    const existingByUid = await collection.findOne({ _id: user._id });
-    if (existingByUid && existingByUid._seed !== seedMarker) {
-      throw new Error(`Refusing to overwrite non-demo user ${user._id}.`);
-    }
-
-    const existingByEmployeeId = await collection.findOne({
-      employeeId: user.employeeId,
+  for (const [suffix, employeeId, status, date] of [
+    ["approved", "demo-riley", "APPROVED", approvedDate],
+    ["upcoming", "demo-riley", "APPROVED", upcoming],
+    ["pending", "demo-morgan", "PENDING", upcoming],
+    ["rejected", "demo-jules", "REJECTED", today],
+  ]) {
+    const e = fixture.employees.find((e) => e.id === employeeId);
+    records.push([
+      "leaveRequests",
+      `demo-${suffix}-${year}`,
+      {
+        employeeId,
+        employeeName: e.name,
+        departmentId: e.departmentId,
+        leaveTypeCode: "PL",
+        leaveStartDate: date,
+        leaveEndDate: date,
+        chargedDates: [date],
+        days: 1,
+        year,
+        type: "PAID",
+        paid: true,
+        reserved: status !== "REJECTED",
+        status,
+        reason: "Fictional demonstration leave request.",
+        remarks: "Demo fixture",
+      },
+    ]);
+  }
+  await db.runTransaction(async (tx) => {
+    const targets = records.map(([collection, key, data]) => ({
+      ref: org.collection(collection).doc(key),
+      data,
+    }));
+    const snapshots = await Promise.all(targets.map((t) => tx.get(t.ref)));
+    snapshots.forEach((s) => {
+      if (s.exists && s.data().seed !== "teamly-demo-v1")
+        throw new Error(
+          "Fixture ID collides with non-demo data. No changes made.",
+        );
     });
-    if (
-      existingByEmployeeId &&
-      existingByEmployeeId._id !== user._id
-    ) {
-      throw new Error(
-        `Employee ID ${user.employeeId} already belongs to another record.`,
-      );
-    }
-
-    for (const field of ["email", "phoneNumber"]) {
-      const existing = await collection.findOne({ [field]: user[field] });
-      if (existing && existing._id !== user._id) {
-        throw new Error(`${field} ${user[field]} is already in use.`);
-      }
-    }
-  }
-}
-
-async function ensureSeedOwned(collection, filter, description) {
-  const existing = await collection.findOne(filter);
-  if (existing && existing._seed !== seedMarker) {
-    throw new Error(`Refusing to overwrite non-demo ${description}.`);
-  }
-}
-
-try {
-  await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 10000 });
-
-  const database = mongoose.connection.db;
-  if (!/(demo|local|test)/i.test(database.databaseName)) {
-    throw new Error(
-      `Refusing to seed database "${database.databaseName}". Its name must include demo, local, or test.`,
-    );
-  }
-
-  const usersCollection = database.collection("users");
-  await ensureNoUserCollisions(usersCollection);
-
-  const leaveTypesCollection = database.collection("leavetypes");
-  const leaveBalancesCollection = database.collection("leavebalances");
-  const leavesCollection = database.collection("leaves");
-
-  for (const leaveType of fixture.leaveTypes) {
-    await ensureSeedOwned(
-      leaveTypesCollection,
-      { code: leaveType.code },
-      `leave type ${leaveType.code}`,
-    );
-  }
-  for (const balance of leaveBalances) {
-    await ensureSeedOwned(
-      leaveBalancesCollection,
-      { employeeId: balance.employeeId, year: currentYear },
-      `leave balance for ${balance.employeeId}`,
-    );
-  }
-  for (const request of leaveRequests) {
-    await ensureSeedOwned(leavesCollection, { _id: request._id }, "leave request");
-  }
-
-  const seededUsers = users.map(({ _id, createdAt, ...user }) => ({
-    updateOne: {
-      filter: { _id },
-      update: {
-        $set: user,
-        $setOnInsert: { createdAt },
-      },
-      upsert: true,
-    },
-  }));
-
-  await usersCollection.bulkWrite(seededUsers);
-
-  await leaveTypesCollection.bulkWrite(
-    fixture.leaveTypes.map((leaveType) => ({
-      updateOne: {
-        filter: { code: leaveType.code },
-        update: {
-          $set: { ...leaveType, updatedAt: timestamp, _seed: seedMarker },
-          $setOnInsert: { createdAt: timestamp },
-        },
-        upsert: true,
-      },
-    })),
-  );
-
-  await leaveBalancesCollection.bulkWrite(
-    leaveBalances.map(({ createdAt, ...balance }) => ({
-      updateOne: {
-        filter: { employeeId: balance.employeeId, year: currentYear },
-        update: {
-          $set: balance,
-          $setOnInsert: { createdAt },
-        },
-        upsert: true,
-      },
-    })),
-  );
-
-  await leavesCollection.bulkWrite(
-    leaveRequests.map((request) => {
-      const { _id, createdAt, ...fields } = request;
-      return {
-        updateOne: {
-          filter: { _id },
-          update: {
-            $set: fields,
-            $setOnInsert: { createdAt },
-          },
-          upsert: true,
-        },
-      };
-    }),
-  );
-
+    targets.forEach((target, i) => {
+      if (!snapshots[i].exists)
+        tx.create(target.ref, {
+          ...target.data,
+          seed: "teamly-demo-v1",
+          createdAt: stamp,
+          updatedAt: stamp,
+        });
+    });
+  });
   console.log(
-    `Seeded ${users.length} users, ${fixture.leaveTypes.length} leave types, ${leaveBalances.length} balances, and ${leaveRequests.length} leave requests into ${database.databaseName}.`,
+    "Fictional Teamly fixtures initialized. Existing records preserved. No Authentication accounts were created.",
   );
-  console.log(`Tenant: ${tenantId}; balance year: ${currentYear}.`);
-  console.log("No Firebase Authentication accounts were created.");
-} finally {
-  await mongoose.disconnect();
-}
+});
